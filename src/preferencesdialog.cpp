@@ -51,7 +51,7 @@ Video2XPreferences PreferencesDialog::getPreferences()
         pref.translation = "de_DE";
         break;
     case 7:
-        pref.translation = "ko_KR";
+        pref.translation = "ru_RU";
         break;
     default:
         pref.translation = "system";
@@ -106,10 +106,10 @@ void PreferencesDialog::setPreferences(Video2XPreferences pref)
         ui->languageComboBox->setCurrentIndex(5);
     } else if (pref.translation == "de_DE") {
         ui->languageComboBox->setCurrentIndex(6);
-    } else if (pref.translation == "ko_KR") {
+    } else if (pref.translation == "ru_RU") {
         ui->languageComboBox->setCurrentIndex(7);
     }
-
+    
     // Set check updates
     if (pref.checkUpdates.has_value()) {
         ui->checkForUpdatesCheckBox->setChecked(pref.checkUpdates.value());
