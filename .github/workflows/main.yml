@@ -1,0 +1,65 @@
+name: Build Video2X Qt6 Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master ]
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout video2x-qt6
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install Qt6
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.1'
+          modules: 'qttools'
+
+      - name: Install Vulkan SDK
+        run: |
+          winget install -e --id=KhronosGroup.VulkanSDK --accept-package-agreements --accept-source-agreements
+
+      - name: Download FFmpeg and ncnn
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path third_party
+          curl.exe -L -o ffmpeg-shared.zip "https://github.com"
+          Expand-Archive -Path ffmpeg-shared.zip -DestinationPath third_party
+          Rename-Item -Path "third_party/ffmpeg-7.1-full_build-shared" -NewName "ffmpeg-shared"
+          curl.exe -L -o ncnn-shared.zip "https://github.com"
+          Expand-Archive -Path ncnn-shared.zip -DestinationPath third_party
+          Rename-Item -Path "third_party/ncnn-20240820-windows-vs2022-shared" -NewName "ncnn-shared"
+
+      - name: Build libvideo2x
+        shell: pwsh
+        run: |
+          git clone --recurse-submodules --branch 6.4.0 https://github.com video2x-core
+          Copy-Item -Recurse -Force third_party/* video2x-core/third_party/
+          cmake -S video2x-core -B video2x-core/build -DUSE_SYSTEM_NCNN=OFF -DUSE_SYSTEM_SPDLOG=OFF -DUSE_SYSTEM_BOOST=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PWD/libvideo2x-install"
+          cmake --build video2x-core/build --config Release --parallel --target install
+
+      - name: Build video2x-qt6
+        shell: pwsh
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$env:Qt6_DIR;$PWD/libvideo2x-install" -DUSE_EXTERNAL_VIDEO2X=ON -DUSE_EXTERNAL_SPDLOG=OFF
+          cmake --build build --config Release --parallel
+
+      - name: Package EXE
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist
+          Copy-Item "build/Release/video2x-qt6.exe" "dist/"
+
+      - name: Upload Russian EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: video2x-qt6-ru-windows
+          path: dist/video2x-qt6.exe
