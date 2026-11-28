@@ -37,17 +37,24 @@ jobs:
       - name: Download FFmpeg and ncnn
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force -Path third_party
-          curl.exe -L -o ffmpeg-shared.zip "https://github.com"
-          Expand-Archive -Path ffmpeg-shared.zip -DestinationPath third_party
-          Rename-Item -Path "third_party/ffmpeg-7.1-full_build-shared" -NewName "ffmpeg-shared"
-          curl.exe -L -o ncnn-shared.zip "https://github.com"
-          Expand-Archive -Path ncnn-shared.zip -DestinationPath third_party
-          Rename-Item -Path "third_party/ncnn-20240820-windows-vs2022-shared" -NewName "ncnn-shared"
+          curl.exe -fL -o ffmpeg-shared.zip "https://github.com"
+          Expand-Archive -Path ffmpeg-shared.zip -DestinationPath third_party_tmp -Force
+          $ffDir = Get-ChildItem third_party_tmp -Directory | Select-Object -First 1
+          Move-Item $ffDir.FullName "third_party/ffmpeg-shared"
+          Remove-Item -Recurse -Force third_party_tmp
+
+          curl.exe -fL -o ncnn-shared.zip "https://github.com"
+          Expand-Archive -Path ncnn-shared.zip -DestinationPath third_party_tmp -Force
+          $ncnnDir = Get-ChildItem third_party_tmp -Directory | Select-Object -First 1
+          Move-Item $ncnnDir.FullName "third_party/ncnn-shared"
+          Remove-Item -Recurse -Force third_party_tmp
 
       - name: Build libvideo2x
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           git clone --recurse-submodules --branch 6.4.0 https://github.com video2x-core
           Copy-Item -Recurse -Force third_party/* video2x-core/third_party/
           cmake -S video2x-core -B video2x-core/build -DUSE_SYSTEM_NCNN=OFF -DUSE_SYSTEM_SPDLOG=OFF -DUSE_SYSTEM_BOOST=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PWD/libvideo2x-install"
@@ -56,6 +63,7 @@ jobs:
       - name: Build video2x-qt6
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$env:Qt6_DIR;$PWD/libvideo2x-install" -DUSE_EXTERNAL_VIDEO2X=ON -DUSE_EXTERNAL_SPDLOG=OFF
           cmake --build build --config Release --parallel
 
