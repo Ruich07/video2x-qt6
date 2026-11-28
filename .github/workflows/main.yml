@@ -14,13 +14,19 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@v1
 
       - name: Install Qt6
         uses: jurplel/install-qt-action@v4
         with:
-          version: '6.8.1'
+          version: '6.8.3'
+          arch: 'win64_msvc2022_64'
           modules: 'qttools'
 
       - name: Install Vulkan SDK
