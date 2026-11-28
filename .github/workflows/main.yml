@@ -34,21 +34,17 @@ jobs:
         run: |
           winget install -e --id=KhronosGroup.VulkanSDK --accept-package-agreements --accept-source-agreements
 
-      - name: Download FFmpeg and ncnn
+      - name: Download latest FFmpeg shared
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force -Path third_party
-          curl.exe -fL -o ffmpeg-shared.zip "https://github.com"
+          $release = Invoke-RestMethod -Uri "https://github.com"
+          $asset = $release.assets | Where-Object { $_.name -like "*-full_build-shared.zip" } | Select-Object -First 1
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile "ffmpeg-shared.zip"
           Expand-Archive -Path ffmpeg-shared.zip -DestinationPath third_party_tmp -Force
           $ffDir = Get-ChildItem third_party_tmp -Directory | Select-Object -First 1
           Move-Item $ffDir.FullName "third_party/ffmpeg-shared"
-          Remove-Item -Recurse -Force third_party_tmp
-
-          curl.exe -fL -o ncnn-shared.zip "https://github.com"
-          Expand-Archive -Path ncnn-shared.zip -DestinationPath third_party_tmp -Force
-          $ncnnDir = Get-ChildItem third_party_tmp -Directory | Select-Object -First 1
-          Move-Item $ncnnDir.FullName "third_party/ncnn-shared"
           Remove-Item -Recurse -Force third_party_tmp
 
       - name: Build libvideo2x
