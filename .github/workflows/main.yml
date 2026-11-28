@@ -26,7 +26,7 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install -U pip aqtinstall
-          python -m aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -m qttools -O "$PWD/Qt"
+          python -m aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -O "$PWD/Qt"
           echo "Qt6_DIR=$PWD/Qt/6.8.3/msvc2022_64" | Out-File -FilePath $env:GITHUB_ENV -Append
           echo "$PWD/Qt/6.8.3/msvc2022_64/bin" | Out-File -FilePath $env:GITHUB_PATH -Append
 
