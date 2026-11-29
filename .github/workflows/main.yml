@@ -34,31 +34,28 @@ jobs:
         run: |
           winget install -e --id=KhronosGroup.VulkanSDK --accept-package-agreements --accept-source-agreements
 
-      - name: Download FFmpeg shared
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          New-Item -ItemType Directory -Force -Path third_party
-          curl.exe -fL -A "Mozilla/5.0" -o ffmpeg-shared.7z "https://gyan.dev"
-          7z x ffmpeg-shared.7z -othird_party_tmp -y
-          $ffDir = Get-ChildItem third_party_tmp -Directory | Select-Object -First 1
-          Move-Item $ffDir.FullName "third_party/ffmpeg-shared"
-          Remove-Item -Recurse -Force third_party_tmp
-
-      - name: Build libvideo2x
+      - name: Build libvideo2x via vcpkg
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           git clone --recurse-submodules --branch 6.4.0 https://github.com video2x-core
-          Copy-Item -Recurse -Force third_party/* video2x-core/third_party/
-          cmake -S video2x-core -B video2x-core/build -DUSE_SYSTEM_NCNN=OFF -DUSE_SYSTEM_SPDLOG=OFF -DUSE_SYSTEM_BOOST=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PWD/libvideo2x-install"
+          cmake -S video2x-core -B video2x-core/build `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET="x64-windows" `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_INSTALL_PREFIX="$PWD/libvideo2x-install"
           cmake --build video2x-core/build --config Release --parallel --target install
 
       - name: Build video2x-qt6
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$env:Qt6_DIR;$PWD/libvideo2x-install" -DUSE_EXTERNAL_VIDEO2X=ON -DUSE_EXTERNAL_SPDLOG=OFF
+          cmake -S . -B build `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET="x64-windows" `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_PREFIX_PATH="$env:Qt6_DIR;$PWD/libvideo2x-install" `
+            -DUSE_EXTERNAL_VIDEO2X=ON
           cmake --build build --config Release --parallel
 
       - name: Package EXE
