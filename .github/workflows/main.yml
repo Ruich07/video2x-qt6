@@ -34,15 +34,13 @@ jobs:
         run: |
           winget install -e --id=KhronosGroup.VulkanSDK --accept-package-agreements --accept-source-agreements
 
-      - name: Download latest FFmpeg shared
+      - name: Download FFmpeg shared
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force -Path third_party
-          $release = Invoke-RestMethod -Uri "https://github.com"
-          $asset = $release.assets | Where-Object { $_.name -like "*-full_build-shared.zip" } | Select-Object -First 1
-          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile "ffmpeg-shared.zip"
-          Expand-Archive -Path ffmpeg-shared.zip -DestinationPath third_party_tmp -Force
+          curl.exe -fL -A "Mozilla/5.0" -o ffmpeg-shared.7z "https://gyan.dev"
+          7z x ffmpeg-shared.7z -othird_party_tmp -y
           $ffDir = Get-ChildItem third_party_tmp -Directory | Select-Object -First 1
           Move-Item $ffDir.FullName "third_party/ffmpeg-shared"
           Remove-Item -Recurse -Force third_party_tmp
