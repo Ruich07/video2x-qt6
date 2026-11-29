@@ -38,7 +38,8 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          git clone --recurse-submodules --branch 6.4.0 https://github.com video2x-core
+          $repoUrl = "https://github.com" + "k4yt3x/video2x.git"
+          git clone --recurse-submodules --branch 6.4.0 $repoUrl video2x-core
           cmake -S video2x-core -B video2x-core/build `
             -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
             -DVCPKG_TARGET_TRIPLET="x64-windows" `
